@@ -6,7 +6,7 @@ ClimPlate runs ETCCDI-based temperature and precipitation calculations plus a do
 
 [中文说明](README.zh-CN.md) · [Install in your Agent](skills/clim-plate/references/agents.md) · [Methods and inputs](skills/clim-plate/references/methods.md) · [Figure design](docs/figure-design.md)
 
-![Two-year Rx5d example using synthetic precipitation and terrain](docs/demo-rx5d.jpg)
+![Synthetic Basin, a software test figure with invented precipitation and terrain](docs/demo-rx5d.jpg)
 
 ## Try it
 
@@ -37,7 +37,7 @@ Prepare regular gridded NetCDF and, for a named map, a polygon layer with a name
 conda run --name clim-plate python skills/clim-plate/scripts/run_region_job.py task.json --boundary districts.geojson --name "Example District" --name-field name --style skills/clim-plate/assets/rx1d.en.json --style skills/clim-plate/assets/rx5d.en.json --mode both --out outputs/district
 ```
 
-Add `--dem terrain.tif` for hillshade. Add `--code-field` and `--code` when the name is ambiguous. Choose `preview`, `panel`, `single` or `both`. Use `run_task.py` for calculations without maps.
+Add `--dem terrain.tif --terrain-boundary municipality.geojson` for overview hillshade clipped to the administrative boundary. Add `--code-field` and `--code` when the name is ambiguous. Choose `preview`, `panel`, `single` or `both`. Use `run_task.py` for calculations without maps. [Four user decisions](skills/clim-plate/references/choices.md)
 
 ## Scope and verification
 

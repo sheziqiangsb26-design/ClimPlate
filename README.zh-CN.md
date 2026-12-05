@@ -27,6 +27,8 @@ conda run --name clim-plate python -B -X utf8 skills/clim-plate/scripts/demo.py 
 
 其他客户端的目录、加载方式、环境权限和验证步骤见 [Agent 接入说明](skills/clim-plate/references/agents.md)。仅能聊天的 Agent 可以整理任务配置或解译结果，再由本地 CLI 运行计算。
 
+首次环境、科学口径、图版和交付各对应一次选择。已说清楚的设置由 Skill 直接使用。 [四个决策点](skills/clim-plate/references/choices.md)
+
 ## 使用自己的数据
 
 1. 按[输入与方法](skills/clim-plate/references/methods.md)填写指标、年份、NetCDF 变量和来源。需要按地名裁切时提供有坐标系和名称字段的面图层。

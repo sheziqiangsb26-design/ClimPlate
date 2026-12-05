@@ -26,6 +26,7 @@ def main():
     parser.add_argument("--mode", choices=("preview", "panel", "single", "both"), default="preview")
     parser.add_argument("--font", type=Path)
     parser.add_argument("--dem", type=Path)
+    parser.add_argument("--terrain-boundary", type=Path)
     parser.add_argument("--context", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
@@ -67,6 +68,8 @@ def main():
         return calc_status or 2
     records = json.loads(manifest.read_text(encoding="utf-8"))
     dem_args = ("--dem", args.dem) if args.dem else ()
+    if args.terrain_boundary:
+        dem_args += ("--terrain-boundary", args.terrain_boundary)
     context_args = ("--context", args.context) if args.context else ()
     status = {}
     for method, style in styles.items():

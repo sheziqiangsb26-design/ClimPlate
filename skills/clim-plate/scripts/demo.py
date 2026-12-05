@@ -14,6 +14,10 @@ from osgeo import gdal, osr
 SCRIPTS = Path(__file__).resolve().parent
 ASSETS = SCRIPTS.parent / "assets"
 YEARS = (2020, 2021)
+TERRITORY = [
+    [10.002, 45.012], [10.203, 45.004], [10.224, 45.164],
+    [10.179, 45.214], [10.026, 45.198], [10.002, 45.012],
+]
 
 
 def json_file(path, data):
@@ -50,7 +54,7 @@ def write_inputs(folder):
         "type": "FeatureCollection",
         "features": [{
             "type": "Feature",
-            "properties": {"name": "Demo Basin", "id": "demo-01"},
+            "properties": {"name": "Synthetic Basin", "id": "demo-01"},
             "geometry": {"type": "Polygon", "coordinates": [[
                 [10.035, 45.075], [10.092, 45.036], [10.167, 45.058],
                 [10.192, 45.126], [10.143, 45.185], [10.072, 45.162], [10.035, 45.075],
@@ -61,12 +65,10 @@ def write_inputs(folder):
         "type": "FeatureCollection",
         "features": [{
             "type": "Feature", "properties": {"kind": "district"},
-            "geometry": {"type": "LineString", "coordinates": [
-                [10.002, 45.012], [10.203, 45.004], [10.224, 45.164],
-                [10.179, 45.214], [10.026, 45.198], [10.002, 45.012],
-            ]},
+            "geometry": {"type": "LineString", "coordinates": TERRITORY},
         }],
     })
+    json_file(folder / "terrain-boundary.geojson", {"type": "Polygon", "coordinates": [TERRITORY]})
     style = json.loads((ASSETS / "rx5d.en.json").read_text(encoding="utf-8"))
     style["locator"] = {"bbox": [9.99, 44.99, 10.24, 45.23],
                         "rect": [.70, .035, .27, .25], "label": "Study location"}
@@ -97,6 +99,8 @@ def verify(output, mode):
     checked = 0
     for method in ("Rx1d", "Rx5d"):
         product = output / method
+        details = json.loads((product / "figure_evidence.json").read_text(encoding="utf-8"))
+        assert Path(details["terrain_boundary"]).name == "terrain-boundary.geojson"
         with np.load(product / "region_grid.npz") as grid:
             mask = grid["overlap_m2"] > 0
             ix = np.rint((grid["lon"] - 10) * 100).astype(int)
@@ -133,10 +137,11 @@ def main():
     output = args.out / "results"
     subprocess.run([
         sys.executable, "-B", "-X", "utf8", str(SCRIPTS / "run_region_job.py"), str(data / "task.json"),
-        "--boundary", str(data / "region.geojson"), "--name", "Demo Basin", "--name-field", "name",
+        "--boundary", str(data / "region.geojson"), "--name", "Synthetic Basin", "--name-field", "name",
         "--code-field", "id", "--code", "demo-01", "--style", str(ASSETS / "rx1d.en.json"),
         "--style", str(data / "rx5d.json"), "--dem", str(data / "terrain.tif"),
         "--context", str(data / "context.geojson"),
+        "--terrain-boundary", str(data / "terrain-boundary.geojson"),
         "--mode", args.mode, "--out", str(output),
     ], check=True)
     verify(output, args.mode)

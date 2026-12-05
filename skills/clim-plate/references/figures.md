@@ -2,7 +2,7 @@
 
 - Use one study scope, unit and color scale for all years of each index. Different indices may use separate, labeled legends. Automatic scales cover all valid map years. The final limits are saved in the style snapshot.
 - Display native cell values and clip the drawing at the polygon boundary. Weight regional means by the area of overlap between each cell and the polygon. Report the valid area fraction.
-- Use a georeferenced DEM when supplied. Treat muted terrain as context, with a subtle graticule, scale bar and north arrow. Check labels at the final print width.
+- Use a georeferenced DEM when supplied. Add the parent administrative polygon with `--terrain-boundary municipality.geojson` to keep shading inside it. The locator and detail views omit terrain. Use a vector north arrow and alternating scale segments calibrated at the displayed latitude.
 - Preview exports lightweight PNGs. Panel mode exports PNG, PDF and SVG. Single mode exports one PNG per year. Both mode combines the final outputs.
 - Use the saved figure_evidence.json and style.json to redraw using the original calculation manifest and polygon. The renderer verifies the calculated grid file's hash.
 
@@ -19,5 +19,7 @@ Add `locator` (a broader orientation inset) and `zoom` (a shared detail window) 
 ```
 
 Merge these fields into an existing style JSON. With `--context boundaries.geojson`, feature properties `kind: district` or `kind: township` render administrative lines. The optional `wall` line and `heritage` point symbols provide reference overlays. Context data must use WGS 84 and have a documented source.
+
+`frame_bbox` can show a broader administrative map without changing the study area or statistics. It must contain the study polygon. `--terrain-boundary` accepts a WGS 84 GeoJSON Polygon, MultiPolygon or one Feature containing either geometry. Thematic values continue to be clipped to the study polygon. Optional fractional `north_anchor` and `scale_anchor` fields place vector symbols inside the corresponding map frame.
 
 English templates use Matplotlib's packaged font stack. For Chinese figures, use a zh style and pass an installed Chinese font with the font option. [Nature research figure guide](https://research-figure-guide.nature.com/figures/building-and-exporting-figure-panels/)

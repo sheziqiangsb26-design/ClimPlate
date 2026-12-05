@@ -18,6 +18,7 @@ import numpy as np
 from osgeo import ogr, osr
 
 from map_support import degrees, hillshade, load_panel
+from map_elements import draw_north, draw_scale
 from resolve_region import spatial_ref
 
 
@@ -68,6 +69,15 @@ def polygon_path(polygons):
     return PlotPath.make_compound_path(*rings)
 
 
+def terrain_outline(filename):
+    payload = json.loads(filename.read_text(encoding="utf-8-sig"))
+    item = payload["geometry"] if payload.get("type") == "Feature" else payload
+    if item["type"] not in ("Polygon", "MultiPolygon"):
+        raise ValueError("Terrain boundary must be one WGS84 GeoJSON Polygon or MultiPolygon")
+    coords = item["coordinates"]
+    return polygon_path([coords] if item["type"] == "Polygon" else coords)
+
+
 def region_stats(years, values, areas, total):
     rows = []
     for year, layer in zip(years, values):
@@ -86,31 +96,6 @@ def region_stats(years, values, areas, total):
     return rows
 
 
-def draw_map_key(fig, map_axis, frame, km, x0, y0, show_north=True):
-    west, east, south, north = frame
-    phi = np.radians((south + north) / 2)
-    radius = 6378137 / np.sqrt(1 - 0.00669437999014 * np.sin(phi) ** 2)
-    longitude_degrees = np.degrees(km * 1000 / (radius * np.cos(phi)))
-    width = map_axis.get_position().width * longitude_degrees / (east - west)
-    if longitude_degrees > 0.4 * (east - west):
-        raise ValueError("Scale bar must fit in 40% of the map width")
-    height_mm = fig.get_figheight() * 25.4
-    for i, color in enumerate(("#273841", "#8d9aa0")):
-        start = x0 + i * width / 2
-        fig.add_artist(Line2D([start, start + width / 2], [y0, y0],
-                              transform=fig.transFigure, lw=2, color=color,
-                              solid_capstyle="butt"))
-    for x, label in ((x0, "0"), (x0 + width, f"{km:g} km")):
-        fig.text(x, y0 + 1.4 / height_mm, label, fontsize=6, ha="center", va="bottom",
-                 bbox={"facecolor": "white", "alpha": .82, "edgecolor": "none", "pad": .35})
-    if show_north:
-        x_north = 0.959
-        map_axis.annotate("", (x_north, y0 + 2.7 / height_mm), (x_north, y0 - .3 / height_mm),
-                          xycoords=fig.transFigure, annotation_clip=False,
-                          arrowprops={"arrowstyle": "-|>", "color": "#273841", "lw": .7})
-        fig.text(x_north, y0 + 3.1 / height_mm, "N", size=6, ha="center", va="bottom")
-
-
 def overlay_layers(context_path):
     groups = {"township": [], "wall": [], "district": [], "heritage": []}
     if context_path:
@@ -126,12 +111,15 @@ def overlay_layers(context_path):
     return groups
 
 
-def paint_map(ax, data, clip, frame, extent, shade, norm, cmap, context, aspect, bounds=None):
+def paint_map(ax, data, clip, frame, extent, shade, norm, cmap, context, aspect, bounds=None,
+              terrain_clip=None):
     west, east, south, north = frame
-    ax.set(xlim=(west, east), ylim=(south, north), facecolor="#f0efec", aspect=aspect)
+    ax.set(xlim=(west, east), ylim=(south, north), facecolor="white", aspect=aspect)
     if shade is not None:
-        ax.imshow(shade, extent=frame, origin="upper", cmap="Greys_r",
-                  vmin=-1.1, vmax=1.08, alpha=.65, interpolation="bilinear", zorder=0)
+        terrain = ax.imshow(shade, extent=frame, origin="upper", cmap="Greys_r",
+                            vmin=-1.1, vmax=1.08, alpha=.62, interpolation="bilinear", zorder=0)
+        if terrain_clip is not None:
+            terrain.set_clip_path(terrain_clip, ax.transData)
     image = ax.imshow(data, extent=extent, origin="lower", cmap=cmap, norm=norm,
                       interpolation="none", zorder=1)
     image.set_clip_path(clip, ax.transData)
@@ -179,7 +167,7 @@ def draw_locator(ax, locator, clip, context):
 
 
 def draw(values, rows, name, clip, frame, extent, shade, norm, cmap, style, unit, single,
-         columns=None, context=None):
+         columns=None, context=None, terrain_clip=None):
     west, east, south, north = frame
     chinese = style.get("language") == "zh"
     aspect = 1 / np.cos(np.deg2rad((south + north) / 2))
@@ -190,7 +178,7 @@ def draw(values, rows, name, clip, frame, extent, shade, norm, cmap, style, unit
     width = style.get("single_width_mm", 89) if compact else 183
     margin, gap = (13, 7) if compact else (15, 5)
     panel_width = (width - margin - gap * cols) / cols
-    header, footer, row_gap = 14, 27, 9
+    header, footer, row_gap = 14, 23, 9
     locator = style.get("locator")
     zoom = style.get("zoom")
     zoom_height = 0
@@ -213,7 +201,8 @@ def draw(values, rows, name, clip, frame, extent, shade, norm, cmap, style, unit
         left = margin + c * (panel_width + gap)
         bottom = height - header - r * (set_height + row_gap) - panel_height
         ax = fig.add_axes([left / width, bottom / height, panel_width / width, panel_height / height])
-        image = paint_map(ax, data, clip, frame, extent, shade, norm, cmap, context, aspect)
+        image = paint_map(ax, data, clip, frame, extent, shade, norm, cmap, context, aspect,
+                          terrain_clip=terrain_clip)
         interval = style["grid_step_minutes"] / 60
         ax.xaxis.set_major_locator(ticker.MultipleLocator(interval))
         ax.yaxis.set_major_locator(ticker.MultipleLocator(interval))
@@ -247,19 +236,20 @@ def draw(values, rows, name, clip, frame, extent, shade, norm, cmap, style, unit
                                                  patheffects.Normal()]))
             local = fig.add_axes([left / width, (bottom - 9 - zoom_height) / height,
                                   panel_width / width, zoom_height / height])
-            paint_map(local, data, clip, frame, extent, shade, norm, cmap, context, aspect, zoom["bbox"])
+            paint_map(local, data, clip, frame, extent, None, norm, cmap, context, aspect, zoom["bbox"])
             local.set(xticks=[], yticks=[])
             local.apply_aspect()
             local.text(0, 1.02, zoom["label"], transform=local.transAxes, size=6.3, va="bottom")
-            draw_map_key(fig, local, (w, e, s, n), zoom["scale_km"],
-                         local.get_position().x0 + .012, local.get_position().y0 + .017,
-                         show_north=False)
+            draw_scale(local, (w, e, s, n), zoom["scale_km"], zoom.get("scale_anchor", (.065, .095)))
         if index == 0:
-            first_axis = ax
-            first_axis.apply_aspect()
+            ax.apply_aspect()
+            draw_north(ax, style.get("north_anchor", (.085, .94)))
+            draw_scale(ax, frame, style["scale_km"], style.get("scale_anchor", (.065, .095)))
 
-    colorbar_width = width - margin - gap if compact else .53 * width
-    cax = fig.add_axes([margin / width, 13 / height, colorbar_width / width, 2.15 / height])
+    narrow = width < 100
+    colorbar_width = width - margin - gap if narrow else .51 * width
+    cax = fig.add_axes([margin / width, (12 if narrow else 8.7) / height,
+                        colorbar_width / width, 2.15 / height])
     bar = fig.colorbar(image, cax=cax, orientation="horizontal", ticks=style["ticks"])
     bar.outline.set_linewidth(.42)
     bar.ax.tick_params(labelsize=6, length=2, width=.4, pad=1.8)
@@ -280,13 +270,11 @@ def draw(values, rows, name, clip, frame, extent, shade, norm, cmap, style, unit
         handles.append(Patch(facecolor="#d9d8d4", edgecolor="#888a87", lw=.4, label="地形阴影" if chinese else "Terrain"))
     if any(row["coverage_pct"] < 99.9999 for row in rows):
         handles.append(Patch(facecolor="#e1d8ca", edgecolor="#888a87", lw=.4, label="无有效值" if chinese else "No data"))
-    legend_columns = min(3, len(handles)) if compact else (2 if len(handles) > 3 else 1)
+    legend_columns = min(3, len(handles)) if narrow else (2 if len(handles) > 3 else 1)
     fig.legend(handles=handles, loc="lower right",
-               bbox_to_anchor=((.90 if compact else .961), (1.1 if compact else 9.2) / height),
-               fontsize=6.2, handlelength=1.7, borderaxespad=0, frameon=False,
+               bbox_to_anchor=((.94 if narrow else .963), (1.3 if narrow else 5.5) / height),
+               fontsize=6.3, handlelength=1.8, borderaxespad=0, frameon=False,
                ncol=legend_columns)
-    draw_map_key(fig, first_axis, frame, style["scale_km"], margin / width if compact else .70,
-                 2.9 / height)
     return fig
 
 
@@ -309,12 +297,15 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--font", type=Path)
     parser.add_argument("--dem", type=Path)
+    parser.add_argument("--terrain-boundary", type=Path, help="One WGS84 GeoJSON polygon for clipping overview terrain")
     parser.add_argument("--context", type=Path, help="Optional WGS84 GeoJSON cartographic overlays")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--mode", choices=("preview", "panel", "single", "both"), default="panel")
     modes.add_argument("--single", dest="mode", action="store_const", const="both",
                        help="同时导出组图及单年 PNG，等同于 --mode both")
     args = parser.parse_args()
+    if args.terrain_boundary and not args.dem:
+        parser.error("--terrain-boundary requires --dem")
     ogr.UseExceptions()
     style = json.loads(args.style.read_text(encoding="utf-8"))
     item = json.loads(args.region.read_text(encoding="utf-8"))
@@ -336,18 +327,24 @@ def main():
     dx, dy = east - west, north - south
     pad = style["frame_padding"]
     frame = (west - pad * dx, east + pad * dx, south - pad * dy, north + pad * dy)
+    if style.get("frame_bbox"):
+        w, s, e, n = style["frame_bbox"]
+        if not (-180 <= w <= west < east <= e <= 180 and -86 <= s <= south < north <= n <= 86):
+            raise ValueError("frame_bbox must contain the study boundary and use WGS84 coordinates")
+        frame = (w, e, s, n)
     validate_boxes(style, frame)
     # Choose legible defaults from the map window, unless specified by the style.
-    degree_span = max(dx, dy) * (1 + 2 * pad)
+    degree_span = max(frame[1] - frame[0], frame[3] - frame[2])
     tick = ticker.MaxNLocator(nbins=4, steps=[1, 2, 2.5, 5, 10]).tick_values(0, 60 * degree_span)
     style.setdefault("grid_step_minutes", float(tick[1]))
-    horizontal_km = dx * (1 + 2 * pad) * 111.32 * np.cos(np.deg2rad((south + north) / 2))
+    horizontal_km = (frame[1] - frame[0]) * 111.32 * np.cos(np.deg2rad((frame[2] + frame[3]) / 2))
     step = ticker.MaxNLocator(nbins=5, steps=[1, 2, 2.5, 5, 10]).tick_values(0, horizontal_km)[1]
     style.setdefault("scale_km", float(step))
     extent = (xe[0], xe[-1], ye[0], ye[-1])
     outline = polygon_path(item["geometry"]["coordinates"])
     context = overlay_layers(args.context)
     shade = hillshade(args.dem, frame) if args.dem else None
+    terrain_clip = terrain_outline(args.terrain_boundary) if args.terrain_boundary else None
     data_low, data_high = float(np.nanmin(values)), float(np.nanmax(values))
     if style.get("limits") in (None, "auto"):
         if data_low == data_high:
@@ -393,12 +390,15 @@ def main():
         redraw.extend(("--font", str(args.font.resolve())))
     if args.dem:
         redraw.extend(("--dem", str(args.dem.resolve())))
+    if args.terrain_boundary:
+        redraw.extend(("--terrain-boundary", str(args.terrain_boundary.resolve())))
     if args.context:
         redraw.extend(("--context", str(args.context.resolve())))
     evidence = {"region": item["properties"], "area_km2": total / 1e6, "unit": unit,
                 "area_crs": "EPSG:6933", "display_crs": "EPSG:4326",
                 "source_manifest": str(args.manifest.resolve()), "source_npz_sha256": digest,
                 "dem": str(args.dem.resolve()) if args.dem else None, "style": style, "annual": rows,
+                "terrain_boundary": str(args.terrain_boundary.resolve()) if args.terrain_boundary else None,
                 "context": str(args.context.resolve()) if args.context else None,
                 "mode": args.mode, "redraw_command_prefix": redraw}
     (args.out / "figure_evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n",
@@ -408,12 +408,12 @@ def main():
     coverage = f"{minimum:g}%" if minimum == maximum else f"{minimum:g}–{maximum:g}%"
     if style.get("language") == "zh":
         caption = (f"{name} {period} 年{style['title']}（{unit}）。各年共用色标。"
-                   f"面板所示区域均值按格元与研究区相交面积加权，有效面积覆盖率为 {coverage}。")
+                   f"统计表中的区域均值按格元与研究区相交面积加权，有效面积覆盖率为 {coverage}。")
     else:
         caption = (f"{style['title']} ({unit}), {name}, {period}. All years use a shared scale. "
                    f"Means are weighted by grid-cell overlap area. Valid area coverage was {coverage}.")
     if shade is not None:
-        caption += " 浅灰阴影表示地形。" if style.get("language") == "zh" else " Grayscale shading shows terrain."
+        caption += " 总览中的浅灰阴影表示地形。" if style.get("language") == "zh" else " Gray shading in the overview shows terrain."
     if style.get("zoom"):
         caption += (" 虚线框对应下方局部图，局部图沿用主图格网与色标。"
                     if style.get("language") == "zh" else
@@ -426,7 +426,8 @@ def main():
         for i in range(0, len(rows), 6):
             block = slice(i, i + 6)
             fig = draw(values[block], rows[block], name, outline, frame, extent, shade, norm, cmap,
-                       style, unit, single=False, columns=min(3, len(rows)), context=context)
+                       style, unit, single=False, columns=min(3, len(rows)), context=context,
+                       terrain_clip=terrain_clip)
             stem = prefix if len(rows) <= 6 else f"{prefix}_{years[i]}"
             for fmt in formats:
                 dpi = min(200, style["dpi"]) if preview else (
@@ -438,7 +439,7 @@ def main():
         directory.mkdir()
         for i, year in enumerate(years):
             fig = draw(values[i:i+1], rows[i:i+1], name, outline, frame, extent, shade,
-                       norm, cmap, style, unit, single=True, context=context)
+                       norm, cmap, style, unit, single=True, context=context, terrain_clip=terrain_clip)
             fig.savefig(directory / f"{style['method']}_{year}.png", dpi=style["dpi"])
             plt.close(fig)
 
