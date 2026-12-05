@@ -1,0 +1,16 @@
+{
+  "method": "Rx5d",
+  "limits": "auto",
+  "palette": [
+    "#d8e9ec",
+    "#9bc4d0",
+    "#5397b5",
+    "#28678e",
+    "#0e3659"
+  ],
+  "frame_padding": 0.16,
+  "dpi": 600,
+  "language": "en",
+  "title": "Maximum consecutive 5-day precipitation",
+  "legend": "Maximum consecutive 5-day precipitation"
+}

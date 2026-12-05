@@ -1,0 +1,12 @@
+name: climate-paper
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - numpy
+  - netcdf4
+  - cftime
+  - scipy
+  - matplotlib
+  - gdal
