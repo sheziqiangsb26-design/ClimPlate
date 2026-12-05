@@ -57,6 +57,22 @@ def write_inputs(folder):
             ]]},
         }],
     })
+    json_file(folder / "context.geojson", {
+        "type": "FeatureCollection",
+        "features": [{
+            "type": "Feature", "properties": {"kind": "district"},
+            "geometry": {"type": "LineString", "coordinates": [
+                [10.002, 45.012], [10.203, 45.004], [10.224, 45.164],
+                [10.179, 45.214], [10.026, 45.198], [10.002, 45.012],
+            ]},
+        }],
+    })
+    style = json.loads((ASSETS / "rx5d.en.json").read_text(encoding="utf-8"))
+    style["locator"] = {"bbox": [9.99, 44.99, 10.24, 45.23],
+                        "rect": [.70, .035, .27, .25], "label": "Study location"}
+    style["zoom"] = {"bbox": [10.065, 45.073, 10.16, 45.123],
+                     "label": "Central basin detail", "scale_km": 1}
+    json_file(folder / "rx5d.json", style)
     gdal.UseExceptions()
     terrain = gdal.GetDriverByName("GTiff").Create(str(folder / "terrain.tif"), 200, 200, 1, gdal.GDT_Float32)
     terrain.SetGeoTransform((9.9, .002, 0, 45.3, 0, -.002))
@@ -95,9 +111,14 @@ def verify(output, mode):
                 checked += int(mask.sum())
         chart = "preview.png" if mode == "preview" else "figure.png"
         assert (product / chart).stat().st_size > 1000
+        if method == "Rx5d":
+            assert "Dashed boxes" in (product / "caption.md").read_text(encoding="utf-8")
         if mode == "both":
             assert (product / "figure.pdf").read_bytes().startswith(b"%PDF")
-            assert "<svg" in (product / "figure.svg").read_text(encoding="utf-8")
+            svg = (product / "figure.svg").read_text(encoding="utf-8")
+            assert "<svg" in svg
+            if method == "Rx5d":
+                assert "Central basin detail" in svg and "Study location" in svg
             assert len(list((product / "annual_maps").glob("*.png"))) == len(YEARS)
     print(f"Verified {checked} grid/year/index values and {mode} exports from synthetic inputs.")
 
@@ -114,7 +135,8 @@ def main():
         sys.executable, "-B", "-X", "utf8", str(SCRIPTS / "run_region_job.py"), str(data / "task.json"),
         "--boundary", str(data / "region.geojson"), "--name", "Demo Basin", "--name-field", "name",
         "--code-field", "id", "--code", "demo-01", "--style", str(ASSETS / "rx1d.en.json"),
-        "--style", str(ASSETS / "rx5d.en.json"), "--dem", str(data / "terrain.tif"),
+        "--style", str(data / "rx5d.json"), "--dem", str(data / "terrain.tif"),
+        "--context", str(data / "context.geojson"),
         "--mode", args.mode, "--out", str(output),
     ], check=True)
     verify(output, args.mode)

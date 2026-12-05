@@ -34,9 +34,11 @@ def check_gdal():
     target = osr.SpatialReference()
     source.ImportFromEPSG(4326)
     target.ImportFromEPSG(4527)
-    source.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    for ref in (source, target):
+        ref.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
     x, y, _ = osr.CoordinateTransformation(source, target).TransformPoint(116, 40)
-    assert 39000000 < x < 40000000 and 4000000 < y < 5000000
+    if not (39000000 < x < 40000000 and 4000000 < y < 5000000):
+        raise RuntimeError(f"Unexpected easting/northing after reprojection: {x}, {y}")
     ds = gdal.GetDriverByName("MEM").Create("", 2, 2)
     assert ds.ReadAsArray().shape == (2, 2)
     assert ogr.GetDriverByName("ESRI Shapefile") and ogr.GetDriverByName("GeoJSON")

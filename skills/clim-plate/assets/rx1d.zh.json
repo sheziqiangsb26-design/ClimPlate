@@ -1,0 +1,10 @@
+{
+  "method": "Rx1d",
+  "limits": "auto",
+  "frame_padding": 0.16,
+  "dpi": 600,
+  "language": "zh",
+  "title": "最大1日降水量",
+  "legend": "最大1日降水量",
+  "palette_id": "water_sequential"
+}

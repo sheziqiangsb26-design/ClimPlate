@@ -1,4 +1,4 @@
-name: climate-paper
+name: clim-plate
 channels:
   - conda-forge
   - nodefaults

@@ -1,12 +1,12 @@
 ---
-name: climate-paper
+name: clim-plate
 description: Calculate annual climate indices from daily or monthly gridded NetCDF and produce reproducible, boundary-clipped research maps. Use for ETCCDI-style summaries, Rx1d, Rx5d, named study areas, year comparisons, and exporting or updating paper figures.
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
-# Climate Paper
+# ClimPlate
 
 1. Resolve the indicator, inclusive years, available data and requested deliverable. If the user delegates indicator selection, choose supported indicators and explain the choice. Check variables and frequency in [the methods reference](references/methods.md) and [registry](assets/registry.json). Prepare a method card for an unregistered formula. Suggest separately named monthly alternatives when daily data are missing.
 2. Locate a working Python, run [the environment check](scripts/check_runtime.py) for the requested stage, and reuse that launcher. Use [the installation and Agent instructions](references/agents.md) for setup or a host without local execution. Run [the synthetic demo](scripts/demo.py) to verify installation.

@@ -1,6 +1,6 @@
 param(
     [string]$Conda = 'conda',
-    [string]$Environment = 'climate-paper',
+    [string]$Environment = 'clim-plate',
     [string]$Font
 )
 
