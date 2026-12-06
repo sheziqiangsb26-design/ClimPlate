@@ -6,7 +6,7 @@
 
 [English README](README.md) · [Agent 安装](skills/clim-plate/references/agents.md) · [指标与方法](skills/clim-plate/references/methods.md) · [制图设计](docs/figure-design.md)
 
-[下载 Skill 安装包](https://github.com/sheziqiangsb26-design/climate-paper/raw/refs/heads/downloads-v0.6.1/clim-plate-v0.6.1-skill.zip) · [下载可选合成样例包](https://github.com/sheziqiangsb26-design/climate-paper/raw/refs/heads/downloads-v0.6.1/clim-plate-synthetic-data.zip)
+[下载 Skill 安装包](https://github.com/sheziqiangsb26-design/ClimPlate/raw/refs/heads/downloads-v0.6.1/clim-plate-v0.6.1-skill.zip) · [下载可选合成样例包](https://github.com/sheziqiangsb26-design/ClimPlate/raw/refs/heads/downloads-v0.6.1/clim-plate-synthetic-data.zip)
 
 ## 北京实测案例
 
