@@ -1,4 +1,0 @@
-interface:
-  display_name: "ClimPlate"
-  short_description: "Climate indices and research maps from local data"
-  default_prompt: "Use $clim-plate to compare two years of annual climate indices and export a paper figure."
