@@ -6,6 +6,8 @@ ClimPlate turns gridded precipitation and temperature data into annual indices a
 
 [中文说明](README.zh-CN.md) · [Install the Skill](#quick-start) · [Inputs and methods](skills/clim-plate/references/methods.md) · [Figure design](docs/figure-design.md)
 
+[Skill ZIP](https://github.com/sheziqiangsb26-design/climate-paper/raw/refs/heads/downloads-v0.6.1/clim-plate-v0.6.1-skill.zip) · [Optional synthetic data ZIP](https://github.com/sheziqiangsb26-design/climate-paper/raw/refs/heads/downloads-v0.6.1/clim-plate-synthetic-data.zip)
+
 ## Beijing examples
 
 | Pinggu District · Heavy precipitation days | Miyun District · Maximum 5-day precipitation |
