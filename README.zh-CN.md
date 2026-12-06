@@ -1,39 +1,43 @@
 # ClimPlate 气候指数与论文制图
 
-**15 项日尺度输入指标，逐项可查出处。本地 Python 计算，一次生成可编辑的论文地图。** [English README](README.md)
+**15 项日尺度输入指标，逐项可查计算出处。Python 本地计算，直接生成论文地图。**
 
-- **有定义可核对。** 同时支持温度和降水，内含 14 项有 ETCCDI／Climdex 方法依据的指标和 1 项明确标注的冻融扩展指标，也支持 3 项逐月输入的年度汇总。[指标与计算口径](skills/clim-plate/references/methods.md)
-- **计算走本地。** 有 Conda 的 Windows 用户可用一条 PowerShell 命令配置 Python 和依赖。网格运算、裁切和重绘由固定程序完成，Agent 用于选择研究口径、配置任务和按需解译。
-- **图版能复用。** 同一指标跨年共用色标，支持地形阴影、行政区、定位缩略图和局部放大图，输出可编辑 PDF／SVG、高清 PNG、图注和统计表。[模板说明](skills/clim-plate/references/figures.md) · [制图参考与设计依据](docs/figure-design.md)
+把逐日气温或降水格网交给 ClimPlate，即可计算年度指标、按研究区裁剪并导出 PDF、SVG、高清 PNG、图注和统计表。Python 环境配置一次后即可复用，Agent 负责读取研究要求、配置任务和整理出图选项。
 
-## 第一次运行
+[English README](README.md) · [Agent 安装](skills/clim-plate/references/agents.md) · [指标与方法](skills/clim-plate/references/methods.md) · [制图设计](docs/figure-design.md)
 
-下载或克隆本项目。如果电脑没有可用的 Python 环境，先安装 [Miniforge](https://github.com/conda-forge/miniforge#install)，然后在项目根目录执行：
+## 北京实测案例
+
+| 平谷区 · 强降水日数 | 密云区 · 最大连续 5 日降水量 |
+| --- | --- |
+| [![平谷区 2023—2024 年 R20mm 英文图](docs/examples/pinggu-r20mm-2023-2024.jpg)](docs/examples/pinggu-r20mm-2023-2024.jpg) | [![密云区 2023—2024 年 Rx5d 英文图](docs/examples/miyun-rx5d-2023-2024.jpg)](docs/examples/miyun-rx5d-2023-2024.jpg) |
+
+同一指标的两年图共用一个色标，采用完整区界裁剪，并附北京市定位图。[图件说明与数据选项](docs/examples/README.md)
+
+## 快速开始
+
+1. 下载仓库，复制整个 `skills/clim-plate` 文件夹到 Agent 的项目技能目录。Codex 使用 `.agents/skills/clim-plate`。[各 Agent 接入说明](skills/clim-plate/references/agents.md)
+2. 有可用的 Python 3.11 和依赖时可以直接复用。也可以先安装 [Miniforge](https://github.com/conda-forge/miniforge#install)，在项目根目录运行以下命令。
 
 ```text
 conda env create --file skills/clim-plate/scripts/environment.yml
 conda run --name clim-plate python -B -X utf8 skills/clim-plate/scripts/demo.py --out demo-run
 ```
 
-演示会自动生成合成逐日降水、研究区边界和 DEM。它重算两个年度的 Rx1d、Rx5d，并核对格元值。完成后打开 `demo-run/results/Rx5d/figure.pdf`。每个指标均生成论文组图、逐年 PNG、统计表和重绘配置。你也可以用现有 Python 3.11 运行预检，通过后直接复用。
+已装 Conda 的 Windows 用户可运行 `./skills/clim-plate/scripts/setup_environment.ps1` 配置并预检环境。ArcGIS 为可选环境。演示会自动生成合成降水、研究区边界和高程，完成后打开 `demo-run/results/Rx5d/figure.pdf`，或直接在 Agent 对话中输入：
 
-已安装 Conda 的 Windows 用户也可运行 `./skills/clim-plate/scripts/setup_environment.ps1` 创建环境并完成预检。有可用环境时会复用。
-
-## 装进 Agent
-
-复制整个 `skills/clim-plate` 文件夹到 Agent 的项目技能目录。例如 Codex 放在 `.agents/skills/clim-plate`，Claude Code 放在 `.claude/skills/clim-plate`。打开该项目后输入：
-
-> 用 clim-plate 跑自带示例，展示两年 Rx5d 对比图。
-
-其他客户端的目录、加载方式、环境权限和验证步骤见 [Agent 接入说明](skills/clim-plate/references/agents.md)。仅能聊天的 Agent 可以整理任务配置或解译结果，再由本地 CLI 运行计算。
-
-首次环境、科学口径、图版和交付各对应一次选择。已说清楚的设置由 Skill 直接使用。 [四个决策点](skills/clim-plate/references/choices.md)
+> 用 $clim-plate 跑自带示例，给我展示两年 Rx5d 对比图。
 
 ## 使用自己的数据
 
-1. 按[输入与方法](skills/clim-plate/references/methods.md)填写指标、年份、NetCDF 变量和来源。需要按地名裁切时提供有坐标系和名称字段的面图层。
-2. 使用 `run_region_job.py` 执行计算和制图，具体命令见 [英文快速开始](README.md#use-your-own-data)。可先预览，再选组图、逐年图或两套图。
-3. 中文图使用 `assets/` 中的 `.zh.json` 样式，并传入实际中文字体文件，例如 `--font "C:/Windows/Fonts/msyh.ttc"`。可选提供 DEM。
-4. 用已有的 `manifest.json`、`style.json` 和重绘配置改色带或版式。数值结果由计算清单核对。
+| 任务 | 提前准备 |
+| --- | --- |
+| 计算气候指数 | NetCDF 路径、变量名、单位、时间频率、分析年份与数据出处。逐日极值使用逐日数据，逐月输入可做受支持的年度汇总。 |
+| 用现成指数出图 | 各年 GeoTIFF、指标名称与单位。需要重分类时补充分级阈值、类别编码或配色。 |
+| 按地名裁剪 | 研究区面文件及其坐标系，提供名称或行政代码。需要地形或定位图时，另备 DEM、地形阴影或更大范围的边界。 |
 
-当前提供 15 项逐日输入和 3 项逐月输入的年度计算。命名研究区制图适用规则经纬网。首轮本机实测使用 Windows 和 Python 3.11.10；GitHub Actions 已配置 Windows、Linux 的依赖安装和端到端示例，各 Agent 的识别与授权可按接入表单独验收。
+支持异步选择的 Agent 会把配色、构图和交付选项合并成一张对话卡片，计算和草稿可同时进行。图版支持跨年统一色标、定位与放大图，修改样式后可复用计算结果。 [出图选项](skills/clim-plate/references/choices.md) · [已有栅格出图](skills/clim-plate/references/prepared-maps.md)
+
+发布版提供 14 项有 ETCCDI 或 ClimDex 依据的指标、1 项有明确计算口径的冻融指标，以及 3 项逐月输入的年度汇总。 [指标与数据要求](skills/clim-plate/references/methods.md) · [指标注册表](skills/clim-plate/assets/registry.json)
+
+[MIT 许可证](LICENSE)

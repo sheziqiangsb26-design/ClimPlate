@@ -25,11 +25,16 @@ def main():
     parser.add_argument("--style", type=Path, action="append", required=True)
     parser.add_argument("--mode", choices=("preview", "panel", "single", "both"), default="preview")
     parser.add_argument("--font", type=Path)
-    parser.add_argument("--dem", type=Path)
+    parser.add_argument("--unattended", help="Explicit user instruction or synthetic test reason")
+    terrain = parser.add_mutually_exclusive_group()
+    terrain.add_argument("--dem", type=Path)
+    terrain.add_argument("--hillshade", type=Path)
     parser.add_argument("--terrain-boundary", type=Path)
     parser.add_argument("--context", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    if not args.unattended or not args.unattended.strip():
+        parser.error("新任务请通过当前对话的 plot_wizard.py 完成选择；批处理需要 --unattended 记录明确授权")
 
     requested = json.loads(args.task.read_text(encoding="utf-8-sig"))["methods"]
     styles = {json.loads(path.read_text(encoding="utf-8-sig"))["method"]: path for path in args.style}
@@ -68,6 +73,8 @@ def main():
         return calc_status or 2
     records = json.loads(manifest.read_text(encoding="utf-8"))
     dem_args = ("--dem", args.dem) if args.dem else ()
+    if args.hillshade:
+        dem_args = ("--hillshade", args.hillshade)
     if args.terrain_boundary:
         dem_args += ("--terrain-boundary", args.terrain_boundary)
     context_args = ("--context", args.context) if args.context else ()
@@ -80,7 +87,7 @@ def main():
             continue
         destination = args.out / method
         code = run("render_region.py", region, manifest, style, "--out", destination,
-                   "--mode", args.mode, *font_args, *dem_args, *context_args)
+                   "--mode", args.mode, "--unattended", args.unattended, *font_args, *dem_args, *context_args)
         status[method] = {"status": "rendered" if code == 0 else "render_failed",
                           "directory": str(destination.resolve())}
     summary = {"mode": args.mode, "region": args.name, "manifest": str(manifest.resolve()),

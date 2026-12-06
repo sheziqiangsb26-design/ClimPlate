@@ -42,3 +42,18 @@ def hillshade(path, extent):
     dx = (east - west) / z.shape[1] * 111320 * np.cos(np.deg2rad((south + north) / 2))
     dy = (north - south) / z.shape[0] * 110900
     return LightSource(azdeg=315, altdeg=40).hillshade(z, dx=dx, dy=dy)
+
+
+def read_hillshade(path, extent):
+    """Read a precomputed 0–1 hillshade, preserving its NoData mask."""
+    gdal.UseExceptions()
+    west, east, south, north = extent
+    result = gdal.Warp("", str(path), format="MEM", dstSRS="EPSG:4326",
+                       outputBounds=(west, south, east, north), width=800, height=600,
+                       outputType=gdal.GDT_Float32, resampleAlg="bilinear", dstNodata=-9999)
+    z = result.ReadAsArray().astype(float)
+    z[z == -9999] = np.nan
+    valid = z[np.isfinite(z)]
+    if not valid.size or valid.min() < 0 or valid.max() > 1:
+        raise ValueError("A reusable hillshade needs values in 0–1 and coverage of the map")
+    return z

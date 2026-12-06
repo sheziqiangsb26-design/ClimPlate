@@ -28,4 +28,8 @@ jobs:
         run: |
           conda run --name clim-plate --no-capture-output python -B -X utf8 "skills/clim-plate/scripts/check_indices.py"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          conda run --name clim-plate --no-capture-output python -B -X utf8 "skills/clim-plate/scripts/check_maps.py"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          conda run --name clim-plate --no-capture-output python -B -X utf8 "skills/clim-plate/scripts/check_confirmation.py"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           conda run --name clim-plate --no-capture-output python -B -X utf8 "skills/clim-plate/scripts/demo.py" --out demo-run

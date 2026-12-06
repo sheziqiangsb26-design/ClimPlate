@@ -71,7 +71,8 @@ def write_inputs(folder):
     json_file(folder / "terrain-boundary.geojson", {"type": "Polygon", "coordinates": [TERRITORY]})
     style = json.loads((ASSETS / "rx5d.en.json").read_text(encoding="utf-8"))
     style["locator"] = {"bbox": [9.99, 44.99, 10.24, 45.23],
-                        "rect": [.70, .035, .27, .25], "label": "Study location"}
+                        "label": "Study location"}
+    style["scale_km"] = 2
     style["zoom"] = {"bbox": [10.065, 45.073, 10.16, 45.123],
                      "label": "Central basin detail", "scale_km": 1}
     json_file(folder / "rx5d.json", style)
@@ -143,6 +144,7 @@ def main():
         "--context", str(data / "context.geojson"),
         "--terrain-boundary", str(data / "terrain-boundary.geojson"),
         "--mode", args.mode, "--out", str(output),
+        "--unattended", "User-requested synthetic installation demo",
     ], check=True)
     verify(output, args.mode)
 
